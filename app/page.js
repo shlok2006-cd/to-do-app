@@ -55,7 +55,7 @@ export default function Home() {
       <div className="max-w-2xl mx-auto">
         <div className="bg-white rounded-2xl shadow-xl p-8">
           <h1 className="text-4xl font-bold text-gray-800 mb-2 text-center">
-            My To-Do List
+            Todo List
           </h1>
           <p className="text-gray-500 mb-8 text-center">
             {activeCount} {activeCount === 1 ? 'task' : 'tasks'} remaining
