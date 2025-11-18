@@ -3,45 +3,55 @@ import { useState, useEffect } from 'react';
 import TodoForm from '@/components/TodoForm';
 import TodoList from '@/components/TodoList';
 import FilterButtons from '@/components/FilterButtons';
+import { API_URL } from "@/lib/api";
 
 export default function Home() {
   const [todos, setTodos] = useState([]);
   const [filter, setFilter] = useState('all');
 
+  // -------- Fetch todos from Rails backend ----------
   useEffect(() => {
-    const stored = localStorage.getItem('todos');
-    if (stored) {
-      try {
-        setTodos(JSON.parse(stored));
-      } catch (e) {
-        console.error('Failed to parse todos:', e);
-      }
-    }
+    fetch(`${API_URL}/todos`)
+      .then(res => res.json())
+      .then(data => setTodos(data))
+      .catch(err => console.error("Failed to load todos:", err));
   }, []);
 
-  useEffect(() => {
-    localStorage.setItem('todos', JSON.stringify(todos));
-  }, [todos]);
+  // ------------ Create Todo (POST) -------------------
+  const addTodo = async (text) => {
+    const res = await fetch(`${API_URL}/todos`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
 
-  const addTodo = (text) => {
-    const newTodo = {
-      id: Date.now(),
-      text,
-      completed: false,
-    };
+    const newTodo = await res.json();
     setTodos([newTodo, ...todos]);
   };
 
-  const toggleTodo = (id) => {
-    setTodos(todos.map((todo) =>
-      todo.id === id ? { ...todo, completed: !todo.completed } : todo
-    ));
+  // ------------ Toggle Todo (PATCH) ------------------
+  const toggleTodo = async (id) => {
+    const todo = todos.find(t => t.id === id);
+
+    const res = await fetch(`${API_URL}/todos/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        todo: { completed: !todo.completed }
+      }),
+    });
+
+    const updated = await res.json();
+    setTodos(todos.map(t => (t.id === id ? updated : t)));
   };
 
-  const deleteTodo = (id) => {
-    setTodos(todos.filter((todo) => todo.id !== id));
+  // ------------ Delete Todo (DELETE) -----------------
+  const deleteTodo = async (id) => {
+    await fetch(`${API_URL}/todos/${id}`, { method: "DELETE" });
+    setTodos(todos.filter(t => t.id !== id));
   };
 
+  // ------------ Filtering UI -------------------------
   const filteredTodos = todos.filter((todo) => {
     if (filter === 'active') return !todo.completed;
     if (filter === 'completed') return todo.completed;
@@ -57,6 +67,7 @@ export default function Home() {
           <h1 className="text-4xl font-bold text-gray-800 mb-2 text-center">
             Todo List
           </h1>
+
           <p className="text-gray-500 mb-8 text-center">
             {activeCount} {activeCount === 1 ? 'task' : 'tasks'} remaining
           </p>
